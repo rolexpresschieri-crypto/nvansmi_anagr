@@ -29,6 +29,7 @@ export default function AuditLogPanel() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [rows, setRows] = useState<AuditLogRow[]>([]);
   const [actionFilter, setActionFilter] = useState("tutti");
+  const [userFilter, setUserFilter] = useState("tutti");
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -94,12 +95,28 @@ export default function AuditLogPanel() {
     return () => authListener.subscription.unsubscribe();
   }, [load]);
 
+  /** Solo utenti che risultano aver fatto LOGIN nel log. */
+  const userOptions = useMemo(() => {
+    const emails = new Set<string>();
+    for (const row of rows) {
+      if (row.action.toUpperCase() === "LOGIN" && row.actor_email) {
+        emails.add(row.actor_email.trim().toLowerCase());
+      }
+    }
+    return Array.from(emails).sort((a, b) => a.localeCompare(b, "it"));
+  }, [rows]);
+
   const filteredRows = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     return rows.filter((row) => {
       const matchAction =
         actionFilter === "tutti" || row.action.toUpperCase() === actionFilter.toUpperCase();
       if (!matchAction) return false;
+
+      const email = (row.actor_email ?? "").trim().toLowerCase();
+      const matchUser = userFilter === "tutti" || email === userFilter;
+      if (!matchUser) return false;
+
       if (!keyword) return true;
       const haystack = [
         row.actor_email,
@@ -113,7 +130,7 @@ export default function AuditLogPanel() {
         .toLowerCase();
       return haystack.includes(keyword);
     });
-  }, [rows, actionFilter, search]);
+  }, [rows, actionFilter, userFilter, search]);
 
   if (isBootLoading) {
     return (
@@ -174,6 +191,21 @@ export default function AuditLogPanel() {
                 <option value="UPDATE">UPDATE</option>
                 <option value="DELETE">DELETE</option>
                 <option value="EXPORT">EXPORT</option>
+              </select>
+            </label>
+            <label className="block min-w-[220px]">
+              <span className="mb-1 block text-xs font-semibold text-slate-600">Utente</span>
+              <select
+                value={userFilter}
+                onChange={(event) => setUserFilter(event.target.value)}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              >
+                <option value="tutti">Tutti</option>
+                {userOptions.map((email) => (
+                  <option key={email} value={email}>
+                    {email}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="block min-w-[220px] flex-1">
