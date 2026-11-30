@@ -33,14 +33,20 @@ export async function GET(request: NextRequest) {
       ])
     );
 
-    const users = (listed.users ?? []).map((user) => ({
-      id: user.id,
-      email: user.email ?? "",
-      role: roleById.get(user.id) ?? null,
-      created_at: user.created_at,
-      last_sign_in_at: user.last_sign_in_at,
-      email_confirmed_at: user.email_confirmed_at,
-    }));
+    const users = (listed.users ?? [])
+      .map((user) => ({
+        id: user.id,
+        email: user.email ?? "",
+        role: roleById.get(user.id) ?? null,
+        created_at: user.created_at,
+        last_sign_in_at: user.last_sign_in_at,
+        email_confirmed_at: user.email_confirmed_at,
+      }))
+      .sort((a, b) => {
+        const timeA = a.last_sign_in_at ? new Date(a.last_sign_in_at).getTime() : 0;
+        const timeB = b.last_sign_in_at ? new Date(b.last_sign_in_at).getTime() : 0;
+        return timeB - timeA;
+      });
 
     return NextResponse.json({ users });
   } catch (err) {
